@@ -1,0 +1,76 @@
+version: 2
+
+models:
+  - name: dim_weather_station
+    columns:
+      - name: station_id
+        tests: [not_null, unique]
+      - name: country_code
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_country')
+                field: country_code
+  - name: dim_country
+    columns:
+      - name: country_code
+        tests: [not_null, unique]
+      - name: country_name
+        tests: [not_null]
+  - name: dim_date
+    columns:
+      - name: date_key
+        tests: [not_null, unique]
+  - name: dim_weather_element
+    columns:
+      - name: element
+        tests: [not_null, unique]
+  - name: fact_weather_observations
+    columns:
+      - name: station_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_weather_station')
+                field: station_id
+      - name: observation_date
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: element
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_weather_element')
+                field: element
+  - name: gold_daily_weather
+    columns:
+      - name: station_id
+        tests: [not_null]
+      - name: observation_date
+        tests: [not_null]
+  - name: gold_monthly_weather
+    columns:
+      - name: station_id
+        tests: [not_null]
+      - name: year
+        tests: [not_null]
+      - name: month
+        tests: [not_null]
+  - name: gold_pipeline_quality
+    columns:
+      - name: run_id
+        tests: [not_null, unique]
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['SUCCEEDED']
+      - name: quarantine_rate
+        tests: [not_null]

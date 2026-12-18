@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: silver
+    database: awsdatacatalog
+    schema: weather_lakehouse
+    tables:
+      - name: silver_weather_observations
+      - name: silver_weather_stations
+      - name: silver_countries
+      - name: pipeline_runs

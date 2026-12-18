@@ -1,0 +1,2 @@
+apache-airflow-providers-amazon==9.15.0
+boto3>=1.37.2,<2

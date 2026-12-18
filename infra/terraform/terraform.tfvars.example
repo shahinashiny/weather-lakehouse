@@ -1,0 +1,13 @@
+project_name                  = "weather-lakehouse"
+environment                   = "dev"
+aws_region                    = "us-east-1"
+glue_database_name            = "weather_lakehouse"
+glue_version                  = "5.0"
+glue_worker_type              = "G.1X"
+glue_number_of_workers        = 2
+athena_bytes_scanned_cutoff   = 5368709120
+raw_expiration_days           = 365
+quarantine_expiration_days    = 60
+enable_billing_alarm          = true
+billing_alarm_threshold_usd   = 20
+billing_alert_email           = ""

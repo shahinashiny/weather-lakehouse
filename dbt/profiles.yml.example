@@ -1,0 +1,16 @@
+weather_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: athena
+      database: awsdatacatalog
+      schema: "{{ env_var('DBT_SCHEMA', 'weather_lakehouse') }}"
+      region_name: "{{ env_var('AWS_REGION', 'us-east-1') }}"
+      s3_staging_dir: "{{ env_var('ATHENA_S3_STAGING_DIR') }}"
+      s3_data_dir: "s3://{{ env_var('WEATHER_LAKE_BUCKET') }}/dbt-data/"
+      s3_tmp_table_dir: "s3://{{ env_var('WEATHER_LAKE_BUCKET') }}/dbt-tmp/"
+      s3_data_naming: schema_table_unique
+      work_group: "{{ env_var('ATHENA_WORKGROUP', 'weather-lakehouse-dev') }}"
+      aws_profile_name: "{{ env_var('AWS_PROFILE', 'default') }}"
+      threads: 4
+      num_retries: 3

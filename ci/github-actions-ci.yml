@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check ingestion spark/jobs airflow/dags tests scripts
+      - run: python -m compileall -q ingestion spark airflow tests scripts
+      - run: pytest -q
+
+  dbt-parse:
+    runs-on: ubuntu-latest
+    env:
+      AWS_REGION: us-east-1
+      AWS_PROFILE: default
+      WEATHER_LAKE_BUCKET: weather-lakehouse-ci-placeholder
+      ATHENA_S3_STAGING_DIR: s3://weather-lakehouse-ci-placeholder/athena-results/
+      ATHENA_WORKGROUP: weather-lakehouse-ci
+      DBT_SCHEMA: weather_lakehouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m venv .dbt-venv
+      - run: .dbt-venv/bin/pip install -r requirements-dbt.txt
+      - run: mkdir -p "$RUNNER_TEMP/dbt-profiles" && cp dbt/profiles.yml.example "$RUNNER_TEMP/dbt-profiles/profiles.yml"
+      - run: .dbt-venv/bin/dbt parse --project-dir dbt --profiles-dir "$RUNNER_TEMP/dbt-profiles" --no-partial-parse
+
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.9.8'
+      - run: terraform -chdir=infra/terraform fmt -recursive -check
+      - run: terraform -chdir=infra/terraform init -backend=false -input=false
+      - run: terraform -chdir=infra/terraform validate

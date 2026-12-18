@@ -1,0 +1,17 @@
+flowchart TD
+    A[NOAA GHCN-D public S3] --> B[Airflow DAG 1: checksum-aware ingestion]
+    B --> C[S3 Raw: immutable run-stamped objects]
+    C --> D[Airflow DAG 2: submit AWS Glue Spark job]
+    D --> E[PySpark parse, standardize, deduplicate]
+    E --> F{Quality checks}
+    F -->|Rejected| G[S3 Quarantine + reason]
+    F -->|Accepted| H[S3 / Glue Iceberg Silver]
+    H --> I[Airflow DAG 3: dbt-athena]
+    I --> J[Iceberg Gold dimensions and facts]
+    I --> K[Daily and monthly Gold marts]
+    J --> L[Glue Data Catalog / Athena engine v3]
+    K --> L
+    L --> M[QuickSight / Power BI / Streamlit]
+    D --> N[CloudWatch logs and metrics]
+    B --> O[S3 manifest and pipeline audit]
+    I --> P[dbt tests]

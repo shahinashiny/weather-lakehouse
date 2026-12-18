@@ -1,0 +1,4 @@
+# Local profiling/ingestion dependencies. Airflow has its own pinned image requirements.
+boto3>=1.37.2,<2
+pandas>=2.2,<3
+pyarrow>=17,<25
