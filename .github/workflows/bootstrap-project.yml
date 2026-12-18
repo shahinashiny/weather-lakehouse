@@ -26,8 +26,10 @@ jobs:
           python - <<'PY'
           import base64
           import gzip
+          import os
           from pathlib import Path
 
+          archive_path = Path(os.environ["RUNNER_TEMP"]) / "weather-lakehouse.tar.gz"
           files = sorted(Path(".bootstrap").glob("archive.part*.txt"))
           if len(files) != 17:
               raise SystemExit(f"Expected 17 archive chunks, found {len(files)}")
@@ -49,12 +51,12 @@ jobs:
                   break
               if repaired is None:
                   raise SystemExit("Could not recover archive chunk 12.")
-              Path("$RUNNER_TEMP/weather-lakehouse.tar.gz").write_bytes(repaired)
+              archive_path.write_bytes(repaired)
           else:
               encoded = "".join(chunks)
               compressed = base64.b64decode(encoded, validate=True)
               gzip.decompress(compressed)
-              Path("$RUNNER_TEMP/weather-lakehouse.tar.gz").write_bytes(compressed)
+              archive_path.write_bytes(compressed)
           PY
           mkdir -p "$RUNNER_TEMP/unpacked"
           tar -tzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" >/dev/null
