@@ -62,6 +62,8 @@ jobs:
           tar -tzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" >/dev/null
           tar -xzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" -C "$RUNNER_TEMP/unpacked"
           cp -R "$RUNNER_TEMP/unpacked/weather-lakehouse/." .
+          # dbt project files must conform to the dbt project schema.
+          sed -i '/^template: false$/d' dbt/dbt_project.yml
           rm -rf .bootstrap
           rm -f .github/workflows/bootstrap-project.yml
 
