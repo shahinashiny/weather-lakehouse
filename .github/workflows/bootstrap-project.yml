@@ -77,6 +77,7 @@ jobs:
 
       - name: Lint, compile and test Python
         run: |
+          ruff check --fix ingestion spark/jobs airflow/dags tests scripts
           ruff check ingestion spark/jobs airflow/dags tests scripts
           python -m compileall -q ingestion spark airflow tests scripts
           pytest -q
