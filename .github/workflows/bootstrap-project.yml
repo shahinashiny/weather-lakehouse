@@ -23,7 +23,39 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat .bootstrap/archive.part*.txt | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/weather-lakehouse.tar.gz"
+          python - <<'PY'
+          import base64
+          import gzip
+          from pathlib import Path
+
+          files = sorted(Path(".bootstrap").glob("archive.part*.txt"))
+          if len(files) != 17:
+              raise SystemExit(f"Expected 17 archive chunks, found {len(files)}")
+          chunks = [p.read_text(encoding="ascii").strip() for p in files]
+          # One transferred chunk contains one extra base64 character. Try each
+          # single-character removal and accept only the archive that passes gzip CRC.
+          if len(chunks[12]) == 2801:
+              repaired = None
+              for offset in range(len(chunks[12])):
+                  candidate = chunks[12][:offset] + chunks[12][offset + 1:]
+                  encoded = "".join(chunks[:12] + [candidate] + chunks[13:])
+                  try:
+                      compressed = base64.b64decode(encoded, validate=True)
+                      gzip.decompress(compressed)
+                  except Exception:
+                      continue
+                  repaired = compressed
+                  print(f"Recovered the valid archive by dropping byte {offset} from chunk 12.")
+                  break
+              if repaired is None:
+                  raise SystemExit("Could not recover archive chunk 12.")
+              Path("$RUNNER_TEMP/weather-lakehouse.tar.gz").write_bytes(repaired)
+          else:
+              encoded = "".join(chunks)
+              compressed = base64.b64decode(encoded, validate=True)
+              gzip.decompress(compressed)
+              Path("$RUNNER_TEMP/weather-lakehouse.tar.gz").write_bytes(compressed)
+          PY
           mkdir -p "$RUNNER_TEMP/unpacked"
           tar -tzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" >/dev/null
           tar -xzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" -C "$RUNNER_TEMP/unpacked"
