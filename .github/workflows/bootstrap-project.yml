@@ -64,6 +64,31 @@ jobs:
           cp -R "$RUNNER_TEMP/unpacked/weather-lakehouse/." .
           # dbt project files must conform to the dbt project schema.
           sed -i '/^template: false$/d' dbt/dbt_project.yml
+          python - <<'PY'
+          from pathlib import Path
+
+          source_path = Path("dbt/models/sources.yml")
+          source_text = source_path.read_text(encoding="utf-8")
+          if "name: pipeline_runs" not in source_text:
+              source_text += "      - name: pipeline_runs\\n"
+          source_path.write_text(source_text, encoding="utf-8")
+
+          schema_path = Path("dbt/models/marts/schema.yml")
+          schema_text = schema_path.read_text(encoding="utf-8")
+          schema_text = schema_text.replace(
+              "- relationships:\\n              to:",
+              "- relationships:\\n              arguments:\\n                to:",
+          )
+          schema_text = schema_text.replace(
+              "              field:",
+              "                field:",
+          )
+          schema_text = schema_text.replace(
+              "- accepted_values:\\n              values:",
+              "- accepted_values:\\n              arguments:\\n                values:",
+          )
+          schema_path.write_text(schema_text, encoding="utf-8")
+          PY
           rm -rf .bootstrap
           rm -f .github/workflows/bootstrap-project.yml
 
