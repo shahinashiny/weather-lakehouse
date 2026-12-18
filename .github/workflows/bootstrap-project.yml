@@ -62,6 +62,9 @@ jobs:
           tar -tzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" >/dev/null
           tar -xzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" -C "$RUNNER_TEMP/unpacked"
           cp -R "$RUNNER_TEMP/unpacked/weather-lakehouse/." .
+          # Keep workflow-file writes out of this Actions-token commit.
+          mkdir -p ci
+          if [ -f .github/workflows/ci.yml ]; then mv .github/workflows/ci.yml ci/github-actions-ci.yml; fi
           # dbt project files must conform to the dbt project schema.
           sed -i '/^template: false$/d' dbt/dbt_project.yml
           python - <<'PY'
@@ -159,7 +162,6 @@ jobs:
           """, encoding="utf-8")
           PY
           rm -rf .bootstrap
-          rm -f .github/workflows/bootstrap-project.yml
 
       - name: Set up Python
         uses: actions/setup-python@v5
