@@ -1,7 +1,11 @@
 # NOAA Global Weather Data Lakehouse
 
-An end-to-end Data Engineering portfolio project built on the NOAA Global Historical Climatology Network Daily (GHCN-D) dataset. The project demonstrates checksum-aware ingestion, immutable Raw storage, PySpark transformations, Iceberg Silver/Gold tables, dbt-athena dimensional modeling, Airflow orchestration, Terraform infrastructure, data-quality quarantine, and analytics serving through Athena and QuickSight.
+[![CI](https://github.com/shahinashiny/weather-lakehouse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shahinashiny/weather-lakehouse/actions/workflows/ci.yml)
 
+A portfolio-ready Data Engineering reference implementation built on the NOAA Global Historical Climatology Network Daily (GHCN-D) dataset. The repository includes checksum-aware ingestion, immutable Raw storage, PySpark transformations, Iceberg Silver/Gold tables, dbt-athena dimensional models, local Airflow orchestration, Terraform infrastructure, data-quality quarantine, and Athena-ready analytics models.
+
+> **Implementation status:** The source repository is public. GitHub Actions validates Python linting/tests, Terraform formatting/validation, and dbt project parsing. The end-to-end AWS pipeline and QuickSight dashboard are not yet deployed in a live AWS account; follow the deployment phases below to provision and run them in your account.
+>
 > **Data caveat:** GHCN-D is an observational weather dataset. A three-year portfolio window is useful for recent weather-pattern analysis, not for asserting long-term climate trends.
 
 ## Architecture
