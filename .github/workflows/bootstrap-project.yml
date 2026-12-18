@@ -1,0 +1,84 @@
+name: Publish NOAA Weather Lakehouse Project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".bootstrap/archive.part*.txt"
+      - ".github/workflows/bootstrap-project.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Reconstruct and unpack project source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .bootstrap/archive.part*.txt | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/weather-lakehouse.tar.gz"
+          mkdir -p "$RUNNER_TEMP/unpacked"
+          tar -tzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" >/dev/null
+          tar -xzf "$RUNNER_TEMP/weather-lakehouse.tar.gz" -C "$RUNNER_TEMP/unpacked"
+          cp -R "$RUNNER_TEMP/unpacked/weather-lakehouse/." .
+          rm -rf .bootstrap
+          rm -f .github/workflows/bootstrap-project.yml
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Lint, compile and test Python
+        run: |
+          ruff check ingestion spark/jobs airflow/dags tests scripts
+          python -m compileall -q ingestion spark airflow tests scripts
+          pytest -q
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+
+      - name: Format and validate Terraform
+        run: |
+          terraform -chdir=infra/terraform fmt -recursive
+          terraform -chdir=infra/terraform init -backend=false -input=false
+          terraform -chdir=infra/terraform validate
+
+      - name: Parse dbt project
+        env:
+          AWS_REGION: us-east-1
+          AWS_PROFILE: default
+          WEATHER_LAKE_BUCKET: weather-lakehouse-ci-placeholder
+          ATHENA_S3_STAGING_DIR: s3://weather-lakehouse-ci-placeholder/athena-results/
+          ATHENA_WORKGROUP: weather-lakehouse-ci
+          DBT_SCHEMA: weather_lakehouse
+        run: |
+          python -m venv "$RUNNER_TEMP/dbt-venv"
+          "$RUNNER_TEMP/dbt-venv/bin/pip" install -r requirements-dbt.txt
+          mkdir -p "$RUNNER_TEMP/dbt-profiles"
+          cp dbt/profiles.yml.example "$RUNNER_TEMP/dbt-profiles/profiles.yml"
+          "$RUNNER_TEMP/dbt-venv/bin/dbt" parse --project-dir dbt --profiles-dir "$RUNNER_TEMP/dbt-profiles" --no-partial-parse
+
+      - name: Commit project source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add NOAA Global Weather Data Lakehouse project"
+          git push origin HEAD:main
