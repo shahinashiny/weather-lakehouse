@@ -112,7 +112,15 @@ python scripts/check_noaa_paths.py 2024 2025 2026
 pytest -q
 ```
 
-Open `notebooks/01_profiling.ipynb` to inspect the data dictionary, station metadata, observation flags, units, and sample rows. The notebook uses public unsigned S3 access and downloads only a sample year for exploration.
+Run the reproducible live-source profiler:
+
+```bash
+python scripts/profile_noaa_sample.py 2024 2025 2026 --sample-mb 1 --segments 5 --output-dir artifacts/noaa-profile
+```
+
+For each uncompressed annual CSV, the profiler samples five 1 MiB byte ranges spread across the object and reports element distributions, sampled date span, distinct sampled station IDs, quality flags, missing sentinels, duplicate keys within the sample, and unit-normalized value statistics. It streams the fixed-width station metadata file in full to count station IDs and validate coordinate bounds. It writes JSON and Markdown outputs to `artifacts/noaa-profile/`.
+
+Open `notebooks/01_profiling.ipynb` to run the profiler and inspect the resulting summaries. The `Verify live NOAA GHCN-D S3 paths` GitHub Actions job also runs the profiler and uploads the generated reports as a workflow artifact. Observation sample statistics are not full annual totals.
 
 ## Phase 2 — Provision AWS infrastructure (manual approval point)
 
