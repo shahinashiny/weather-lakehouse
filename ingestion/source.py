@@ -14,11 +14,13 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 SOURCE_BUCKET = "noaa-ghcn-pds"
-# Current AWS walkthrough documents csv/by_year/YYYY.csv. The dataset README
-# also documents csv.gz/YYYY.csv.gz and csv/YYYY.csv. Keep a gzipped by_year
-# candidate as a compatibility probe, not as an assumed canonical location.
+# NOAA's current AWS walkthrough documents csv/by_year/YYYY.csv. NOAA's
+# prefix-migration note also documents csv.gz/by_year/YYYY.csv.gz. Retain
+# older documented layouts as fallbacks for bucket regions/objects during
+# the transition.
 YEAR_KEY_CANDIDATES = (
     "csv/by_year/{year}.csv",
+    "csv.gz/by_year/{year}.csv.gz",
     "csv/by_year/{year}.csv.gz",
     "csv.gz/{year}.csv.gz",
     "csv/{year}.csv",
