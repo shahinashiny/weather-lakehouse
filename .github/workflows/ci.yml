@@ -111,3 +111,15 @@ jobs:
 
       - name: Probe 2024, 2025 and 2026 source objects
         run: python scripts/check_noaa_paths.py 2024 2025 2026
+
+      - name: Profile sampled live NOAA observations and station metadata
+        run: |
+          python scripts/profile_noaa_sample.py 2024 2025 2026 \
+            --sample-mb 1 --segments 5 --output-dir artifacts/noaa-profile
+
+      - name: Upload NOAA profiling report
+        uses: actions/upload-artifact@v4
+        with:
+          name: noaa-ghcn-d-data-profile
+          path: artifacts/noaa-profile/
+          if-no-files-found: error
