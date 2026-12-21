@@ -43,16 +43,23 @@ See [`docs/architecture.mmd`](docs/architecture.mmd) for the editable Mermaid so
 
 ## NOAA source paths and path discovery
 
-NOAA's AWS bucket layout has changed. AWS's April 2025 walkthrough uses `s3://noaa-ghcn-pds/csv/by_year/YYYY.csv`, while the dataset README also documents a compressed `csv.gz/YYYY.csv.gz` path and an uncompressed `csv/YYYY.csv` path. The ingestion code probes these layouts instead of assuming `csv/by_year/YYYY.csv.gz` exists.
+NOAA's GHCN-D prefixes are being updated. The AWS walkthrough documents `s3://noaa-ghcn-pds/csv/by_year/YYYY.csv`; NOAA's prefix-migration note documents both `csv/by_year/YYYY.csv` and the compressed `csv.gz/by_year/YYYY.csv.gz` layout, with Parquet also being introduced. The ingestion job currently reads the CSV representations and probes multiple documented/compatibility paths rather than assuming one prefix is always available.
 
-Current path candidate order in `ingestion/source.py`:
+Current CSV path candidate order in `ingestion/source.py`:
 
-1. `csv/by_year/{year}.csv` (used by the AWS April 2025 walkthrough)
-2. `csv/by_year/{year}.csv.gz` (compatibility probe)
-3. `csv.gz/{year}.csv.gz` (documented compressed layout)
-4. `csv/{year}.csv` (documented uncompressed layout)
+1. `csv/by_year/{year}.csv` (AWS walkthrough)
+2. `csv.gz/by_year/{year}.csv.gz` (NOAA prefix-migration documentation)
+3. `csv/by_year/{year}.csv.gz` (compatibility probe)
+4. `csv.gz/{year}.csv.gz` (legacy compressed layout)
+5. `csv/{year}.csv` (legacy uncompressed layout)
 
-References: [AWS walkthrough](https://aws.amazon.com/blogs/publicsector/how-to-use-data-from-the-aws-open-data-program-in-amazon-bedrock/) and [AWS Open Data NOAA GHCN-D README](https://github.com/awslabs/open-data-docs/blob/main/docs/noaa/noaa-ghcn/README.md).
+The announced Parquet layout is not yet used by this CSV-oriented ingestion job. Check the live bucket before running ingestion:
+
+```bash
+python scripts/check_noaa_paths.py 2024 2025 2026
+```
+
+References: [NOAA prefix-migration note](https://github.com/NOAA-Big-Data-Program/nodd-data-docs/blob/main/GHCN-D/Readme.md), [AWS walkthrough](https://aws.amazon.com/blogs/publicsector/how-to-use-data-from-the-aws-open-data-program-in-amazon-bedrock/), and [AWS Open Data NOAA GHCN-D README](https://github.com/awslabs/open-data-docs/blob/main/docs/noaa/noaa-ghcn/README.md).
 
 Probe the live bucket before ingestion:
 
