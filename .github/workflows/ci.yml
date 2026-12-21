@@ -93,3 +93,21 @@ jobs:
 
       - name: Parse dbt project
         run: "$RUNNER_TEMP/dbt-venv/bin/dbt parse --project-dir dbt --profiles-dir $RUNNER_TEMP/dbt-profiles --no-partial-parse"
+
+  noaa-source-check:
+    name: Verify live NOAA GHCN-D S3 paths
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install boto3
+        run: python -m pip install --upgrade boto3
+
+      - name: Probe 2024, 2025 and 2026 source objects
+        run: python scripts/check_noaa_paths.py 2024 2025 2026
