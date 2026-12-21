@@ -29,9 +29,22 @@ def test_year_object_resolves_current_by_year_csv_path():
     assert fake.calls == ["csv/by_year/2025.csv"]
 
 
-def test_year_object_falls_back_to_documented_gzip_layout():
+def test_year_object_resolves_new_noaa_compressed_by_year_prefix():
+    fake = FakeS3("csv.gz/by_year/2024.csv.gz")
+    obj = find_year_object(fake, 2024)
+    assert obj.key == "csv.gz/by_year/2024.csv.gz"
+    assert obj.is_gzip is True
+    assert fake.calls == [
+        "csv/by_year/2024.csv",
+        "csv.gz/by_year/2024.csv.gz",
+    ]
+
+
+def test_year_object_falls_back_to_legacy_compressed_layout():
     fake = FakeS3("csv.gz/2024.csv.gz")
     obj = find_year_object(fake, 2024)
     assert obj.key == "csv.gz/2024.csv.gz"
     assert obj.is_gzip is True
-    assert fake.calls == [candidate.format(year=2024) for candidate in YEAR_KEY_CANDIDATES[:3]]
+    assert fake.calls == [
+        candidate.format(year=2024) for candidate in YEAR_KEY_CANDIDATES[:4]
+    ]
