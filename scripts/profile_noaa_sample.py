@@ -101,8 +101,8 @@ def _get_sample_text(s3: Any, bucket: str, key: str, start: int, end: int, total
             return ""
         decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
         decoded = decoder.decompress(payload).decode("utf-8", errors="replace")
-        if decoded and not decoded.endswith("\\n"):
-            decoded = decoded.rsplit("\\n", 1)[0]
+        if decoded and not decoded.endswith("\n"):
+            decoded = decoded.rsplit("\n", 1)[0]
         return decoded
     return "\n".join(complete_lines_from_range(payload, start, end, total))
 
